@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holiday Scoreboard</title>
+<style>
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10271e; color: #fff4db; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding: clamp(16px,3vw,48px); gap: 24px; background: radial-gradient(ellipse at top,#254637, #10271e 70%); }
+header { text-align: center; }
+h1 { font-size: clamp(2rem,5vw,5rem); margin: 12px 0 0; letter-spacing: -.04em; }
+.eyebrow { text-transform: uppercase; letter-spacing: .25em; font-size: .8rem; color: #d7c9a6; }
+.lights { display: flex; justify-content: space-around; max-width: 900px; margin: auto; border-top: 2px solid #718778; }
+.lights span { width: 12px; height: 18px; border-radius: 4px 4px 50% 50%; background: #e6bb62; transform: translateY(-2px); box-shadow: 0 0 12px #e6bb6244; }
+.lights span:nth-child(3n+1) { background: #e67575; }
+.lights span:nth-child(3n+2) { background: #92c7ac; }
+main { flex: 1; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: clamp(12px,2vw,30px); align-items: center; }
+.team { --team: #a43e49; background: var(--team); border: 3px solid transparent; border-radius: 18px; padding: clamp(12px,1.6vw,26px); display: grid; gap: 16px; box-shadow: 0 8px 24px #0003; }
+.team:nth-child(2) { --team: #28664e; }
+.team:nth-child(3) { --team: #315e91; }
+.team:nth-child(4) { --team: #89651f; }
+.team.leading { border-color: #ffe19a; box-shadow: 0 0 0 3px #ffe19a33; }
+.rank { height: 1.2em; text-align: center; font-size: .75rem; font-weight: 800; letter-spacing: .18em; color: #fff0b7; }
+.name { width: 100%; min-width: 0; text-align: center; color: white; background: #0002; border: 1px solid transparent; border-radius: 8px; padding: 8px 4px; font: 700 clamp(1rem,2.2vw,2.4rem)/1.2 system-ui,sans-serif; }
+.name:hover,.name:focus { border-color: #ffffff88; }
+.score { background: #101a16; border-radius: 10px; padding: 24px 4px; text-align: center; font: 800 clamp(3rem,8vw,9rem)/1.15 ui-monospace,Consolas,monospace; font-variant-numeric: tabular-nums; color: #fff0ca; overflow-wrap: anywhere; box-shadow: inset 0 3px 12px #0006; }
+.controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+button { font: inherit; font-weight: 700; color: inherit; cursor: pointer; border: 1px solid #ffffff40; border-radius: 9px; background: #ffffff12; padding: 10px 16px; }
+button:hover:not(:disabled) { background: #ffffff29; }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:focus-visible,input:focus-visible { outline: 3px solid #fff0b7; outline-offset: 3px; }
+.controls button { font-size: clamp(1.8rem,3vw,3rem); line-height: 1; min-height: 56px; }
+.controls .plus { background: #fff1d9; color: #17251d; }
+.controls .plus:hover { background: white; }
+button:disabled { opacity: .35; cursor: default; }
+footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: #d7c9a6; font-size: .85rem; }
+footer div { display: flex; gap: 10px; flex-wrap: wrap; }
+@media(max-width: 1000px) { main { grid-template-columns: repeat(2,minmax(0,1fr)); } .score { font-size: clamp(3rem,12vw,7rem); padding: 12px 4px; } }
+@media(max-width: 480px) { body { padding: 12px; gap: 16px; } .team { padding: 8px; gap: 8px; } .controls { gap: 5px; } .controls button { padding: 8px; min-height: 44px; } }
+</style>
+</head>
+<body>
+<header>
+<div class="lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<h1>Holiday Scoreboard</h1>
+<div class="eyebrow">Let the games begin</div>
+</header>
+<main id="teams" aria-label="Team scores"></main>
+<footer><span id="status" role="status">Scores saved on this browser</span><div><button id="fullscreen">Fullscreen</button><button id="reset">Reset scores</button></div></footer>
+<script>
+'use strict';
+const KEY = 'holiday-scoreboard-v1';
+const defaults = () => Array.from({length:4}, (_,i) => ({name:`Team ${i+1}`, score:0}));
+let teams = defaults();
+const status = document.getElementById('status');
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (Array.isArray(saved) && saved.length === 4) teams = defaults().map((d,i) => ({name: typeof saved[i]?.name === 'string' ? saved[i].name.slice(0,32) || d.name : d.name, score: Number.isSafeInteger(saved[i]?.score) && saved[i].score >= 0 ? saved[i].score : 0}));
+} catch { status.textContent = 'Saved scores unavailable'; }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(teams)); status.textContent = 'Scores saved on this browser'; }
+  catch { status.textContent = 'Storage unavailable; scores will not survive refresh'; }
+}
+const board = document.getElementById('teams');
+const panels = teams.map((team,i) => {
+  const panel = document.createElement('section');
+  panel.className = 'team';
+  panel.innerHTML = `<div class="rank" aria-hidden="true"></div><input class="name" maxlength="32" aria-label="Team ${i+1} name" spellcheck="false"><output class="score" aria-live="polite"></output><div class="controls"><button class="minus" aria-label="Subtract one point from team ${i+1}">−</button><button class="plus" aria-label="Add one point to team ${i+1}">+</button></div>`;
+  const name = panel.querySelector('.name');
+  name.value = team.name;
+  name.addEventListener('input', () => { team.name = name.value; save(); });
+  name.addEventListener('blur', () => { team.name = name.value.trim() || `Team ${i+1}`; name.value = team.name; save(); });
+  name.addEventListener('keydown', e => { if(e.key === 'Enter') name.blur(); });
+  const minus = panel.querySelector('.minus');
+  const plus = panel.querySelector('.plus');
+  minus.addEventListener('click', () => adjust(i,-1));
+  plus.addEventListener('click', () => adjust(i,1));
+  board.append(panel);
+  return {panel, minus, plus, score:panel.querySelector('.score'), rank:panel.querySelector('.rank')};
+});
+function render() {
+  const max = Math.max(...teams.map(t=>t.score));
+  const tied = teams.every(t=>t.score === max);
+  const leaders = teams.filter(t=>t.score === max).length;
+  panels.forEach((p,i) => {
+    const score = teams[i].score;
+    const leading = !tied && score === max;
+    p.panel.classList.toggle('leading',leading);
+    p.rank.textContent = leading ? (leaders > 1 ? 'TIED FOR FIRST' : 'LEADING') : '';
+    p.score.value = String(score).padStart(2,'0');
+    p.minus.disabled = score === 0;
+    p.plus.disabled = score === Number.MAX_SAFE_INTEGER;
+  });
+}
+function adjust(i,delta) { teams[i].score = Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,teams[i].score+delta)); render(); save(); }
+document.getElementById('reset').addEventListener('click', () => {
+  if (!confirm('Reset all scores to zero? Team names will be preserved.')) return;
+  teams.forEach(t=>t.score=0); render(); save();
+});
+const full = document.getElementById('fullscreen');
+if (!document.fullscreenEnabled) full.hidden = true;
+full.addEventListener('click', async () => {
+  try { if(document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); }
+  catch { status.textContent = 'Fullscreen unavailable in this browser'; }
+});
+document.addEventListener('fullscreenchange', () => { full.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'; });
+render(); save();
+</script>
+</body>
+</html>
